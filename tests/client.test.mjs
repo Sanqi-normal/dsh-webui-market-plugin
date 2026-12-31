@@ -153,6 +153,28 @@ try {
     const tree = regReady.Component()
     if (!tree || tree.tag !== 'el') throw new Error('unexpected tree ' + JSON.stringify(tree))
     console.log('PASS client MarketPanel renders ready catalog + disabled/update cards without runtime errors')
+
+    // A package scope need not match the repository owner. Give two cards the
+    // same short npm name to catch accidental basename-only matches.
+    const [first, second] = initialStates[0].plugins
+    first.npm = '@studio/sidebar'
+    second.npm = '@other/sidebar'
+    for (const [query, showFirst, showSecond] of [
+      ['  @STUDIO/sidebar  ', true, false],
+      ['@other/sidebar@1.2.3', false, true],
+      ['@unknown/sidebar', false, false],
+      ['huiliyi37', true, false],
+      ['Sidebar', false, true],
+      ['', true, true],
+    ]) {
+      initialStates[3] = query
+      hookIndex = 0
+      const rendered = JSON.stringify(regReady.Component())
+      if (rendered.includes(first.url) !== showFirst || rendered.includes(second.url) !== showSecond) {
+        throw new Error('unexpected search results for ' + JSON.stringify(query))
+      }
+    }
+    console.log('PASS catalog search distinguishes scoped packages and preserves text filters')
   } catch (e) {
     console.error('FAIL client ready-state render smoke: ' + String((e && e.stack) || e))
     process.exit(1)
